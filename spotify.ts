@@ -17,7 +17,7 @@ interface SpotifyTokenResponse {
 
 let accessToken: string | undefined;
 let expiresAt = 0;
-
+let isRefreshingUpNext = false;
 
 export function getAuthUrl() {
   const params = new URLSearchParams({
@@ -193,14 +193,32 @@ export async function getQueue(): Promise<SpotifyTrackShortData[]> {
   return spotifyQueue;
 }
 
-export function addSongToQueue(track: SpotifyTrackShortData, guestId: string) {
+export async function addSongToQueue(track: SpotifyTrackShortData, guestId: string) {
   QueueDB.add(track, guestId);
-  if (!QueueDB.getUpNext()) {
-    QueueDB.popNext();
+  await refreshUpNextState();
+}
+
+export async function refreshUpNextState() {
+  if (isRefreshingUpNext || QueueDB.getUpNext()) return;
+
+  isRefreshingUpNext = true;
+  try {
+    const nextRow = QueueDB.getTopOfQueue();
+    if (!nextRow) {
+      QueueDB.clearUpNext();
+      return;
+    }
+
+    await queueSongInSpotify(nextRow);
+    QueueDB.promoteToUpNext(nextRow.uri);
+  } catch (e) {
+    console.log(e);
+  } finally {
+    isRefreshingUpNext = false;
   }
 }
 
-export async function addToUpNext(track: SpotifyTrackShortData) {
+export async function queueSongInSpotify(track: SpotifyTrackShortData) {
   const params = new URLSearchParams({ uri: track.uri });
 
   const res = await fetch(`https://api.spotify.com/v1/me/player/queue?${params.toString()}`, {

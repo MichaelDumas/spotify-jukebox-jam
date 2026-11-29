@@ -73,6 +73,16 @@ export const QueueDB = {
     .map(rowToData);
   },
 
+  getTopOfQueue(): SpotifyTrackShortData | undefined {
+    const row = db
+    .prepare<[number], QueueRow>('SELECT * FROM queue WHERE up_next = ? ORDER BY added_at ASC LIMIT 1')
+    .get(0);
+
+    if (row) {
+      return rowToData(row);
+    }
+  },
+
   getUpNext(): SpotifyTrackShortData | undefined {
     const row = db
     .prepare<[number], QueueRow>('SELECT * FROM queue WHERE up_next = ?')
@@ -90,23 +100,18 @@ export const QueueDB = {
     `).run(track.uri, track.title, track.artist, track.album, track.albumUrl, guestId, Date.now());
   },
 
+  clearUpNext(): void {
+    db.prepare('DELETE FROM queue WHERE up_next = 1').run();
+  },
 
-  popNext(): SpotifyTrackShortData | undefined {
-    return popNextTx();
+  promoteToUpNext(uri: string): void {
+    promoteToUpNextTx(uri);
   },
 };
 
-const popNextTx = db.transaction((): SpotifyTrackShortData | undefined => {
-  db.prepare('DELETE FROM queue WHERE up_next = ?').run(1);
-
-  const next = db
-  .prepare('SELECT * FROM queue WHERE up_next = 0 ORDER BY added_at ASC LIMIT 1')
-  .get() as QueueRow | undefined;
-
-  if (next) {
-    db.prepare('UPDATE queue SET up_next = 1 WHERE uri = ?').run(next.uri);
-    return rowToData(next);
-  }
+const promoteToUpNextTx = db.transaction((uri: string) => {
+  db.prepare('DELETE FROM queue WHERE up_next = 1').run();
+  db.prepare('UPDATE queue SET up_next = 1 WHERE uri = ?').run(uri);
 });
 
 export const RateLimitDB = {

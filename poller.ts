@@ -1,9 +1,9 @@
 import {
   addSongToQueue,
-  addToUpNext,
+  queueSongInSpotify,
   getArtistPicture,
   getCurrentlyPlaying,
-  getQueue
+  getQueue, refreshUpNextState
 } from './spotify.ts';
 import type {NowPlaying} from "./shared/NowPlaying.ts";
 import {QueueDB} from "./db.ts";
@@ -22,29 +22,16 @@ export function startPoller(broadcastState: () => void) {
       const state = await getCurrentlyPlaying();
 
       if (!state?.item) {
-        console.log('[Poller] Nothing playing (state:', state, ')');
         nowPlaying = undefined;
         return;
       }
 
-      const queueNext = async () => {
-        const topOfQueue = QueueDB.popNext();
-        if (topOfQueue) {
-          await addToUpNext(topOfQueue);
-        }
-      }
-
-
       const track = state.item;
-
-      if (!QueueDB.getUpNext()) {
-        await queueNext();
-      }
 
       // Track has changed; our "now playing" is now different from what is playing on Spotify
       if (nowPlaying?.id != track.id) {
         if (track.uri == QueueDB.getUpNext()?.uri) {
-          await queueNext();
+          QueueDB.clearUpNext();
         }
         artistPic = await getArtistPicture(track.artists[0].id);
       }
@@ -62,6 +49,7 @@ export function startPoller(broadcastState: () => void) {
       };
 
       spotifyQueue = await getQueue();
+      await refreshUpNextState();
 
       broadcastState();
     } catch (err) {

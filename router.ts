@@ -22,7 +22,7 @@ export const appRouter = t.router({
         })
     )
     .mutation(async ({ input }) => {
-      addSongToQueue({
+      await addSongToQueue({
         uri: input.uri,
         title: input.title,
         artist: input.artist,
