@@ -22,9 +22,9 @@ export function NowPlaying(props: NowPlayingProps) {
       <GlassCard>
         <img className="size-48 shrink-0" src={props.nowPlaying?.albumUrl} alt=""/>
         <div className="flex flex-col gap-1 w-full flex-1 min-w-0">
-          <h1 className="text-6xl font-medium truncate shrink-0 py-0.5">{props.nowPlaying?.name}</h1>
-          <p className="text-4xl text-gray-300 truncate shrink-0 py-0.5">{props.nowPlaying?.artist}</p>
-          <p className="text-2xl text-gray-300 truncate shrink-0 py-0.5">{props.nowPlaying?.album}</p>
+          <h1 className="text-6xl font-medium truncate shrink-0 leading-tight">{props.nowPlaying?.name}</h1>
+          <p className="text-4xl text-gray-300 truncate shrink-0 leading-tight">{props.nowPlaying?.artist}</p>
+          <p className="text-2xl text-gray-300 truncate shrink-0 leading-tight">{props.nowPlaying?.album}</p>
           <div className="w-full mt-auto flex flex-wrap items-center gap-3">
             <div className="w-8 h-8 text-white">
               {props.nowPlaying?.isPlaying ? (<PauseIcon />) : (<PlayIcon />)}
