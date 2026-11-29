@@ -1,8 +1,8 @@
 import {GlassCard} from "./GlassCard.tsx";
-import {PauseIcon} from "../icons/PauseIcon.tsx";
-import {PlayIcon} from "../icons/PlayIcon.tsx";
 import type {NowPlaying} from "../../../shared/NowPlaying.ts";
 import QRCode from "react-qr-code";
+import {useMediaQuery} from "../hooks/useMediaQuery.ts";
+import {ProgressBar} from "./ProgressBar.tsx";
 
 interface NowPlayingProps {
   nowPlaying?: NowPlaying;
@@ -10,12 +10,24 @@ interface NowPlayingProps {
 }
 
 export function NowPlaying(props: NowPlayingProps) {
-  const fillPercentage = ((props.songProgress ?? 0) / (props.nowPlaying?.songDuration ?? 0)) * 100;
+  const isDesktop = useMediaQuery("(min-width: 1024px)");
 
-  const secondsToLengthDisplay = (totalSeconds: number) => {
-    const minutes = Math.floor(totalSeconds / 60);
-    const seconds = totalSeconds % 60;
-    return `${String(minutes).padStart(2, '0')}:${String(Math.floor(seconds)).padStart(2, '0')}`;
+  if (!isDesktop) {
+    return (
+        <GlassCard className="flex-col items-center text-center">
+          <img className="w-full max-w-72 aspect-square object-cover" src={props.nowPlaying?.albumUrl} alt=""/>
+          <div className="flex flex-col gap-3 w-full flex-1 min-w-0 items-center">
+            <h1 className="text-6xl font-medium shrink-0 pb-2 -mb-2 wrap-anywhere">{props.nowPlaying?.name}</h1>
+            <p className="text-3xl shrink-0 pb-2 -mb-2 wrap-anywhere">{props.nowPlaying?.artist}</p>
+            <p className="text-2xl shrink-0 pb-2 -mb-2 wrap-anywhere">{props.nowPlaying?.album}</p>
+          </div>
+          <ProgressBar
+              isPlaying={props.nowPlaying?.isPlaying}
+              songProgress={props.songProgress}
+              songDuration={props.nowPlaying?.songDuration}
+          />
+        </GlassCard>
+    );
   }
 
   return (
@@ -25,19 +37,11 @@ export function NowPlaying(props: NowPlayingProps) {
           <h1 className="text-6xl font-medium truncate shrink-0 pb-2 -mb-2">{props.nowPlaying?.name}</h1>
           <p className="text-3xl truncate shrink-0 pb-2 -mb-2">{props.nowPlaying?.artist}</p>
           <p className="text-2xl truncate shrink-0 pb-2 -mb-2">{props.nowPlaying?.album}</p>
-          <div className="w-full mt-auto flex flex-wrap items-center gap-3">
-            <div className="w-8 h-8 text-white">
-              {props.nowPlaying?.isPlaying ? (<PauseIcon />) : (<PlayIcon />)}
-            </div>
-            <p className="text-2xl text-gray-300">{secondsToLengthDisplay((props.songProgress ?? 0) / 1000)}</p>
-            <div className="h-full grow content-center">
-              <div className="bg-black/30 grow h-3 rounded-2xl flex items-center">
-                <div className={`bg-green-500/80 h-3 rounded-2xl`} style={{width: `${fillPercentage}%`}} />
-                <div className={`bg-white h-4 w-4 rounded-full relative right-2`} />
-              </div>
-            </div>
-            <p className="text-2xl text-gray-300">{secondsToLengthDisplay((props.nowPlaying?.songDuration ?? 0) / 1000)}</p>
-          </div>
+          <ProgressBar
+              isPlaying={props.nowPlaying?.isPlaying}
+              songProgress={props.songProgress}
+              songDuration={props.nowPlaying?.songDuration}
+          />
         </div>
         <div className="h-full w-1 bg-black/30" />
         <div className="h-48 flex flex-col gap-3 text-center shrink-0">

@@ -4,11 +4,13 @@ import {BackgroundImage} from "./components/BackgroundImage.tsx";
 import {LyricCard} from "./components/LyricCard.tsx";
 import {NowPlaying} from "./components/NowPlaying.tsx";
 import {QueueCard} from "./components/QueueCard.tsx";
+import {useMediaQuery} from "./hooks/useMediaQuery.ts";
 
 function App() {
-  const { nowPlaying, queue, upNext, isConnected, isError } = useJukeboxStream();
-
+  const isDesktop = useMediaQuery("(min-width: 1024px)");
   const [songProgress, setSongProgress] = useState(0);
+
+  const { nowPlaying, queue, upNext } = useJukeboxStream();
 
   useEffect(() => {
     if (nowPlaying) {
@@ -24,6 +26,19 @@ function App() {
     }
   }, [nowPlaying]);
 
+  if (!isDesktop) {
+    return (
+        <div className="min-h-dvh text-neutral-100 p-4 flex flex-col gap-6">
+          <BackgroundImage imageSrc={nowPlaying?.artistPicture} />
+          <NowPlaying nowPlaying={nowPlaying} songProgress={songProgress} />
+          <div className="h-128">
+            <LyricCard nowPlaying={nowPlaying} songProgress={songProgress} />
+          </div>
+          <QueueCard queue={queue} upNext={upNext} />
+        </div>
+    );
+  }
+
   return (
     <div className="h-screen text-neutral-100 p-8 overflow-hidden flex flex-col justify-end gap-6">
       <BackgroundImage imageSrc={nowPlaying?.artistPicture} />
@@ -32,7 +47,7 @@ function App() {
           <QueueCard queue={queue} upNext={upNext} />
         </div>
         <div className="flex-2/3 h-full min-w-0">
-          <LyricCard nowPlaying={nowPlaying} songProgress={songProgress}/>
+          <LyricCard nowPlaying={nowPlaying} songProgress={songProgress} autoScroll />
         </div>
       </div>
       <NowPlaying nowPlaying={nowPlaying} songProgress={songProgress} />

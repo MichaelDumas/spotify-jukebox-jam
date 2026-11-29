@@ -6,6 +6,7 @@ import type {NowPlaying} from "../../../shared/NowPlaying.ts";
 interface LyricCardProps {
   nowPlaying?: NowPlaying;
   songProgress?: number;
+  autoScroll?: boolean;
 }
 
 export function LyricCard(props: LyricCardProps) {
@@ -30,10 +31,11 @@ export function LyricCard(props: LyricCardProps) {
         past: [],
         current: "",
         future: currentLyrics?.future.map(t => t.text) ?? []});
-      containerRef.current?.scrollTo({
-        top: 0,
-        behavior: "instant",
-      });
+        containerRef.current?.scrollTo({
+          top: 0,
+          behavior: "instant",
+        });
+
     }
 
     if (!nextCurrent) return;
@@ -41,10 +43,6 @@ export function LyricCard(props: LyricCardProps) {
     setLyrics((prev) => {
       if (prev?.current === nextCurrent) return prev;
 
-      activeLyricRef.current?.scrollIntoView({
-        behavior: "smooth",
-        block: "start",
-      });
       return {
         past: currentLyrics.history.map((t) => t.text),
         current: nextCurrent,
@@ -52,6 +50,20 @@ export function LyricCard(props: LyricCardProps) {
       };
     });
   }, [lyricFile, props.songProgress]);
+
+  useEffect(() => {
+    if (props.autoScroll === false) return;
+
+    const container = containerRef.current;
+    const activeLine = activeLyricRef.current;
+
+    if (container && activeLine && lyrics?.current) {
+      container.scrollTo({
+        top: activeLine.offsetTop - container.clientHeight / 2 + activeLine.clientHeight / 2,
+        behavior: "smooth",
+      });
+    }
+  }, [lyrics?.current, lyrics?.past.length, props.autoScroll]);
 
   const handleSongChange = () => {
     setLyricFile(undefined);
@@ -92,15 +104,16 @@ export function LyricCard(props: LyricCardProps) {
   }, [props.nowPlaying?.id])
 
   const renderLyric = (lyric: string) => {
-    return <p className="text-6xl text-gray-300">{lyric}</p>
+    return <p className="text-6xl text-white/40 font-bold">{lyric}</p>
   };
 
   const renderContent = () => {
     if (lyricFile) {
       return (
-          <div className="mask-t-from-95% mask-b-from-80% overflow-hidden flex flex-col gap-12" ref={containerRef}>
+          <div className="relative flex-1 min-h-0 mask-t-from-95% mask-b-from-80% overflow-hidden flex flex-col gap-12" ref={containerRef}>
+            <div className="h-1/2 shrink-0" aria-hidden="true" />
             {lyrics?.past.map(renderLyric)}
-            <p ref={activeLyricRef} className="text-6xl font-bold">{lyrics?.current ?? ""}</p>
+            <p ref={activeLyricRef} className="text-6xl text-white font-bold">{lyrics?.current ?? ""}</p>
             {lyrics?.future.map(renderLyric)}
             <div className="h-3/4 shrink-0" aria-hidden="true" />
           </div>)
@@ -124,7 +137,7 @@ export function LyricCard(props: LyricCardProps) {
   }
 
   return (
-      <GlassCard className="flex-col h-full overflow-hidden scroll-mt-8 pt-8">
+      <GlassCard className="flex-col h-full overflow-hidden pt-8">
         {renderContent()}
       </GlassCard>
   )

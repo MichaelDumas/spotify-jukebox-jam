@@ -6,7 +6,7 @@ interface GlassCardProps {
 
 export function GlassCard(props: PropsWithChildren<GlassCardProps>) {
   return (
-      <div className={`w-full flex border-2 border-white/10 rounded-2xl bg-black/40 backdrop-blur-xl ${props.className} p-5 gap-6`}>
+      <div className={`w-full flex border-2 border-white/10 rounded-2xl bg-black/40 backdrop-blur-xl p-5 gap-6 ${props.className}`}>
         {props.children}
       </div>
   );
