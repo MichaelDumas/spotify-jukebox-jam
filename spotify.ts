@@ -194,6 +194,9 @@ export async function getQueue(): Promise<SpotifyTrackShortData[]> {
 }
 
 export async function addSongToQueue(track: SpotifyTrackShortData, guestId: string) {
+  if (QueueDB.exists(track.uri)) {
+    return;
+  }
   QueueDB.add(track, guestId);
   await refreshUpNextState();
 }

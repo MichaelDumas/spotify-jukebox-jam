@@ -29,7 +29,7 @@ db.exec(`
     id INTEGER PRIMARY KEY CHECK (id = 1),
     refresh_token TEXT NOT NULL
   );
-
+    
   CREATE TABLE IF NOT EXISTS queue (
     uri TEXT PRIMARY KEY,
     title TEXT NOT NULL,
@@ -68,14 +68,22 @@ export const AuthDB = {
 export const QueueDB = {
   all(): SpotifyTrackShortData[] {
     return db
-    .prepare<[number], QueueRow>('SELECT * FROM queue WHERE up_next = ? ORDER BY added_at ASC')
+    .prepare<[number], QueueRow>('SELECT * FROM queue WHERE up_next = ? ORDER BY added_at')
     .all(0)
     .map(rowToData);
   },
 
+  exists(uri: string): boolean {
+    const row = db
+    .prepare<[string]>('SELECT 1 FROM queue WHERE uri = ? LIMIT 1')
+    .get(uri);
+
+    return row !== undefined;
+  },
+
   getTopOfQueue(): SpotifyTrackShortData | undefined {
     const row = db
-    .prepare<[number], QueueRow>('SELECT * FROM queue WHERE up_next = ? ORDER BY added_at ASC LIMIT 1')
+    .prepare<[number], QueueRow>('SELECT * FROM queue WHERE up_next = ? ORDER BY added_at LIMIT 1')
     .get(0);
 
     if (row) {
