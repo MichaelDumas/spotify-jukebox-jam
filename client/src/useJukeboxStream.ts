@@ -7,12 +7,14 @@ export function useJukeboxStream() {
   const [queue, setQueue] = useState<SpotifyTrackShortData[]>([]);
   const [upNext, setUpNext] = useState<SpotifyTrackShortData>();
   const [isConnected, setIsConnected] = useState(false);
+  const [isError, setIsError] = useState(false);
 
   useEffect(() => {
     const events = new EventSource('/api/events');
 
     events.onopen = () => {
       setIsConnected(true);
+      setIsError(false);
     };
 
     events.onmessage = (event: MessageEvent) => {
@@ -29,6 +31,7 @@ export function useJukeboxStream() {
 
     events.onerror = () => {
       setIsConnected(false);
+      setIsError(true);
     };
 
     return () => {
@@ -36,5 +39,5 @@ export function useJukeboxStream() {
     };
   }, []);
 
-  return { nowPlaying, queue, upNext, isConnected };
+  return { nowPlaying, queue, upNext, isConnected, isError };
 }

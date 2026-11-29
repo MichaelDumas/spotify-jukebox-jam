@@ -16,7 +16,7 @@ let spotifyQueue: SpotifyTrackShortData[] = [];
 export const getNowPlaying = () => nowPlaying;
 export const getMergedQueue = () => [...QueueDB.all(), ...spotifyQueue];
 
-export function startPoller(onQueueChange: () => void) {
+export function startPoller(broadcastState: () => void) {
   setInterval(async () => {
     try {
       const state = await getCurrentlyPlaying();
@@ -36,13 +36,12 @@ export function startPoller(onQueueChange: () => void) {
 
 
       const track = state.item;
-      const remainingMs = track.duration_ms - state.progress_ms;
 
       if (!QueueDB.getUpNext()) {
         await queueNext();
       }
 
-      // Track has changed; our "now playing" is not different from what is playing on Spotify
+      // Track has changed; our "now playing" is now different from what is playing on Spotify
       if (nowPlaying?.id != track.id) {
         if (track.uri == QueueDB.getUpNext()?.uri) {
           await queueNext();
@@ -64,7 +63,7 @@ export function startPoller(onQueueChange: () => void) {
 
       spotifyQueue = await getQueue();
 
-      onQueueChange();
+      broadcastState();
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Unknown error';
       console.error('[Poller]', message);

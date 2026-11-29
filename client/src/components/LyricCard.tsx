@@ -1,10 +1,10 @@
-import type {NowPlayingData} from "../App.tsx";
 import {useEffect, useRef, useState} from "react";
 import lrclib, {type Lyricsfile} from "lrclib.js";
 import {GlassCard} from "./GlassCard.tsx";
+import type {NowPlaying} from "../../../shared/NowPlaying.ts";
 
 interface LyricCardProps {
-  currentSong?: NowPlayingData;
+  nowPlaying?: NowPlaying;
   songProgress?: number;
 }
 
@@ -64,15 +64,15 @@ export function LyricCard(props: LyricCardProps) {
     async function fetchLyrics() {
       handleSongChange();
 
-      if (!props.currentSong) {
+      if (!props.nowPlaying) {
         return;
       }
 
       try {
         const result = await lrclib.search({
-          track_name: props.currentSong.title,
-          artist_name: props.currentSong.artist,
-          album_name: props.currentSong.album,
+          track_name: props.nowPlaying.name,
+          artist_name: props.nowPlaying.artist,
+          album_name: props.nowPlaying.album,
         });
 
         if (!cancelled) {
@@ -86,11 +86,10 @@ export function LyricCard(props: LyricCardProps) {
 
     void fetchLyrics();
 
-    // Cleanup: if the song changes before fetchLyrics finishes, ignore the old result
     return () => {
       cancelled = true;
     };
-  }, [props.currentSong])
+  }, [props.nowPlaying?.id])
 
   const renderLyric = (lyric: string) => {
     return <p className="text-6xl text-gray-300">{lyric}</p>
@@ -107,22 +106,21 @@ export function LyricCard(props: LyricCardProps) {
           </div>)
     }
 
-    if (!props.currentSong) {
       return (
           <div className="w-full h-full text-center flex flex-col justify-center">
-            <h2 className="text-4xl italic text-gray-200">No song currently playing</h2>
-            <h2 className="text-xl italic text-gray-400">Add a song to the queue to get started</h2>
+            {props.nowPlaying ? (
+              <>
+                <h2 className="text-4xl italic text-gray-200">No lyrics found</h2>
+                <h2 className="text-xl italic text-gray-400">You are too tapped into the underground</h2>
+              </>
+            ) : (
+              <>
+                <h2 className="text-4xl italic text-gray-200">No song currently playing</h2>
+                <h2 className="text-xl italic text-gray-400">Add a song to the queue to get started</h2>
+              </>
+            )}
           </div>
-      )
-    }
-
-    return (
-        <div className="w-full h-full text-center flex flex-col justify-center">
-          {/* TODO: Put some sort of not found icon here */}
-          <h2 className="text-4xl italic text-gray-200">No lyrics found</h2>
-          <h2 className="text-xl italic text-gray-400">You are too tapped into the underground</h2>
-        </div>
-    )
+      );
   }
 
   return (
