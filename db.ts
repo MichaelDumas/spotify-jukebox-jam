@@ -1,16 +1,24 @@
 import Database from 'better-sqlite3';
+import type {SpotifyTrackShortData} from "./shared/SpotifyTrackShortData.ts";
 
-export interface Track {
+interface QueueRow {
   uri: string;
-  name: string;
+  title: string;
   artist: string;
-  art: string;
-}
-
-export interface QueueItem extends Track {
-  id: number;
+  album: string;
+  album_url: string;
   guest_id: string;
   added_at: number;
+}
+
+function rowToData(row: QueueRow): SpotifyTrackShortData {
+  return {
+    artist: row.artist,
+    title: row.title,
+    albumUrl: row.album_url,
+    album: row.album,
+    uri: row.uri
+  }
 }
 
 const db = new Database('jukebox.db');
@@ -23,13 +31,14 @@ db.exec(`
   );
 
   CREATE TABLE IF NOT EXISTS queue (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    uri TEXT NOT NULL,
-    name TEXT NOT NULL,
+    uri TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
     artist TEXT NOT NULL,
-    art TEXT NOT NULL,
+    album TEXT NOT NULL,
+    album_url TEXT NOT NULL,
     guest_id TEXT NOT NULL,
-    added_at INTEGER NOT NULL
+    added_at INTEGER NOT NULL,
+    up_next INTEGER NOT NULL DEFAULT 0 CHECK (up_next IN (0, 1))
   );
 
   CREATE TABLE IF NOT EXISTS rate_limits (
@@ -57,30 +66,48 @@ export const AuthDB = {
 };
 
 export const QueueDB = {
-  all(): QueueItem[] {
+  all(): SpotifyTrackShortData[] {
     return db
-    .prepare('SELECT * FROM queue ORDER BY id ASC')
-    .all() as QueueItem[];
+    .prepare<[number], QueueRow>('SELECT * FROM queue WHERE up_next = ? ORDER BY added_at ASC')
+    .all(0)
+    .map(rowToData);
   },
 
-  add(track: Track, guestId: string): void {
-    db.prepare(`
-      INSERT INTO queue (uri, name, artist, art, guest_id, added_at)
-      VALUES (?, ?, ?, ?, ?, ?)
-    `).run(track.uri, track.name, track.artist, track.art, guestId, Date.now());
-  },
+  getUpNext(): SpotifyTrackShortData | undefined {
+    const row = db
+    .prepare<[number], QueueRow>('SELECT * FROM queue WHERE up_next = ?')
+    .get(1);
 
-  popNext(): QueueItem | undefined {
-    const next = db
-    .prepare('SELECT * FROM queue ORDER BY id ASC LIMIT 1')
-    .get() as QueueItem | undefined;
-
-    if (next) {
-      db.prepare('DELETE FROM queue WHERE id = ?').run(next.id);
+    if (row) {
+      return rowToData(row);
     }
-    return next;
+  },
+
+  add(track: SpotifyTrackShortData, guestId: string): void {
+    db.prepare(`
+      INSERT INTO queue (uri, title, artist, album, album_url, guest_id, added_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `).run(track.uri, track.title, track.artist, track.album, track.albumUrl, guestId, Date.now());
+  },
+
+
+  popNext(): SpotifyTrackShortData | undefined {
+    return popNextTx();
   },
 };
+
+const popNextTx = db.transaction((): SpotifyTrackShortData | undefined => {
+  db.prepare('DELETE FROM queue WHERE up_next = ?').run(1);
+
+  const next = db
+  .prepare('SELECT * FROM queue WHERE up_next = 0 ORDER BY added_at ASC LIMIT 1')
+  .get() as QueueRow | undefined;
+
+  if (next) {
+    db.prepare('UPDATE queue SET up_next = 1 WHERE uri = ?').run(next.uri);
+    return rowToData(next);
+  }
+});
 
 export const RateLimitDB = {
   countRecent(guestId: string, windowMs: number): number {

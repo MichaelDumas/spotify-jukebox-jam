@@ -1,4 +1,5 @@
-import {AuthDB} from "./db.ts";
+import {AuthDB, QueueDB} from "./db.ts";
+import type {SpotifyTrackShortData} from "./shared/SpotifyTrackShortData.ts";
 
 const CLIENT_ID = process.env.SPOTIFY_CLIENT_ID ?? "";
 const CLIENT_SECRET = process.env.SPOTIFY_CLIENT_SECRET ?? "";
@@ -113,9 +114,6 @@ export async function getArtistPicture(artistId: string) {
 
 export interface SpotifySearchResponse {
   tracks: {
-    limit: number,
-    offset: number,
-    total: number,
     items: {
       name: string;
       uri: string;
@@ -128,7 +126,7 @@ export interface SpotifySearchResponse {
   }
 }
 
-export async function searchTracks(search: string): Promise<SpotifySearchResponse> {
+export async function searchTracks(search: string): Promise<SpotifyTrackShortData[]> {
   const res = await fetch(`https://api.spotify.com/v1/search?q=${encodeURIComponent(search)}&type=track&limit=10`, {
     headers: {
       Authorization: `Bearer ${await getValidToken() ?? ""}`
@@ -139,5 +137,81 @@ export async function searchTracks(search: string): Promise<SpotifySearchRespons
     throw new Error(`Spotify search failed: ${res.status}`);
   }
 
-  return (await res.json()) as SpotifySearchResponse;
+  const mappedRes = (await res.json()) as SpotifySearchResponse;
+
+  return mappedRes.tracks.items.map(item => ({
+    uri: item.uri,
+    title: item.name,
+    artist: item.artists[0]?.name as string,
+    album: item.album.name,
+    albumUrl: item.album.images[0]?.url as string,
+  }))
+}
+
+export interface SpotifyQueueResponse {
+  queue: {
+    album: {
+      name: string;
+      images: {
+        url: string
+      }[];
+    },
+    artists: {
+      name: string;
+    }[];
+    name: string;
+    uri: string;
+  }[]
+}
+
+export async function getQueue(): Promise<SpotifyTrackShortData[]> {
+  const res = await fetch(`https://api.spotify.com/v1/me/player/queue`, {
+    headers: {
+      Authorization: `Bearer ${await getValidToken() ?? ""}`
+    }
+  });
+
+  if (!res.ok) {
+    throw new Error(`Spotify search failed: ${res.status}`);
+  }
+
+  const mappedRes = (await res.json()) as SpotifyQueueResponse;
+  const upNext = QueueDB.getUpNext();
+
+  const spotifyQueue = mappedRes.queue.map(q => ({
+    uri: q.uri,
+    title: q.name,
+    artist: q.artists[0]?.name as string,
+    album: q.album.name,
+    albumUrl: q.album.images[0]?.url as string,
+  }));
+
+  if (spotifyQueue[0]?.uri == upNext?.uri) {
+    spotifyQueue.shift();
+  }
+
+  return spotifyQueue;
+}
+
+export function addSongToQueue(track: SpotifyTrackShortData, guestId: string) {
+  QueueDB.add(track, guestId);
+  if (!QueueDB.getUpNext()) {
+    QueueDB.popNext();
+  }
+}
+
+export async function addToUpNext(track: SpotifyTrackShortData) {
+  const params = new URLSearchParams({ uri: track.uri });
+
+  const res = await fetch(`https://api.spotify.com/v1/me/player/queue?${params.toString()}`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${await getValidToken() ?? ""}`
+    },
+  });
+
+  if (!res.ok) {
+    const data = await res.json().catch(() => null);
+    throw new Error(data?.error?.message || `Add to up next failed (${res.status})`);
+  }
 }

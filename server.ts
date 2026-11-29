@@ -1,14 +1,15 @@
 import 'dotenv/config';
 import crypto from 'crypto';
 import os from 'os';
-import express, { type Response } from 'express';
+import express from 'express';
 import * as trpcExpress from "@trpc/server/adapters/express";
 import { appRouter } from "./router.ts";
 import cookieParser from 'cookie-parser';
 import {exchangeCode, getAuthUrl } from "./spotify.ts";
 import path from 'path';
 import { fileURLToPath } from 'url';
-import {getNowPlaying, startPoller} from "./poller.ts";
+import {startPoller} from "./poller.ts";
+import {addSseClient, broadcastState, playerStatusPayload} from "./sse.ts";
 
 const app = express();
 const PORT = 3000;
@@ -39,21 +40,12 @@ app.use(
     })
 );
 
-const playerStatusPayload = () => `data: ${JSON.stringify({ nowPlaying: getNowPlaying(), queue: "QueueDB.all()" })}\n\n`;
-
-// --- SSE Live Updates ---
-const clients = new Set<Response>();
-function broadcastState() {
-  for (const res of clients) res.write(playerStatusPayload());
-}
-
-app.get('/api/events', (req, res) => {
+app.get('/api/events', (_, res) => {
   res.setHeader('Content-Type', 'text/event-stream');
   res.setHeader('Cache-Control', 'no-cache');
   res.setHeader('Connection', 'keep-alive');
   res.write(playerStatusPayload());
-  clients.add(res);
-  req.on('close', () => clients.delete(res));
+  addSseClient(res);
 });
 
 // --- Host Auth Routes (Run on host machine only) ---

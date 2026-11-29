@@ -1,11 +1,20 @@
-import {getArtistPicture, getCurrentlyPlaying} from './spotify.ts';
+import {
+  addSongToQueue,
+  addToUpNext,
+  getArtistPicture,
+  getCurrentlyPlaying,
+  getQueue
+} from './spotify.ts';
 import type {NowPlaying} from "./shared/NowPlaying.ts";
+import {QueueDB} from "./db.ts";
+import type {SpotifyTrackShortData} from "./shared/SpotifyTrackShortData.ts";
 
-let pushedForTrackId = null;
 let nowPlaying: NowPlaying | undefined;
 let artistPic: string | undefined;
+let spotifyQueue: SpotifyTrackShortData[] = [];
 
 export const getNowPlaying = () => nowPlaying;
+export const getMergedQueue = () => [...QueueDB.all(), ...spotifyQueue];
 
 export function startPoller(onQueueChange: () => void) {
   setInterval(async () => {
@@ -18,11 +27,26 @@ export function startPoller(onQueueChange: () => void) {
         return;
       }
 
+      const queueNext = async () => {
+        const topOfQueue = QueueDB.popNext();
+        if (topOfQueue) {
+          await addToUpNext(topOfQueue);
+        }
+      }
+
 
       const track = state.item;
       const remainingMs = track.duration_ms - state.progress_ms;
 
+      if (!QueueDB.getUpNext()) {
+        await queueNext();
+      }
+
+      // Track has changed; our "now playing" is not different from what is playing on Spotify
       if (nowPlaying?.id != track.id) {
+        if (track.uri == QueueDB.getUpNext()?.uri) {
+          await queueNext();
+        }
         artistPic = await getArtistPicture(track.artists[0].id);
       }
 
@@ -38,21 +62,7 @@ export function startPoller(onQueueChange: () => void) {
         currentProgress: state.progress_ms
       };
 
-      // // Reset flag when a new song starts (or same song restarts)
-      // if (track.id !== pushedForTrackId || state.progress_ms < 10_000) {
-      //   if (track.id !== pushedForTrackId) pushedForTrackId = null;
-      // }
-
-      // Just-in-time push when < 15 seconds remain
-      // if (state.is_playing && remainingMs < 15_000 && pushedForTrackId !== track.id) {
-      //   const next = QueueDB.popNext();
-      //   if (next) {
-      //     await pushToSpotifyQueue(next.track_uri);
-      //     pushedForTrackId = track.id;
-      //     console.log(`[Jukebox] Pushed to Spotify: ${next.track_name}`);
-      //     onQueueChange();
-      //   }
-      // }
+      spotifyQueue = await getQueue();
 
       onQueueChange();
     } catch (err) {
