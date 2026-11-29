@@ -18,6 +18,9 @@ interface SpotifyTokenResponse {
 let accessToken: string | undefined;
 let expiresAt = 0;
 let isRefreshingUpNext = false;
+let lastPromotedAt = 0;
+
+export const getLastPromotedAt = () => lastPromotedAt;
 
 export function getAuthUrl() {
   const params = new URLSearchParams({
@@ -164,7 +167,10 @@ export interface SpotifyQueueResponse {
   }[]
 }
 
-export async function getQueue(): Promise<SpotifyTrackShortData[]> {
+export async function getQueue(): Promise<{
+  queue: SpotifyTrackShortData[];
+  upNextInSpotify: boolean;
+}> {
   const res = await fetch(`https://api.spotify.com/v1/me/player/queue`, {
     headers: {
       Authorization: `Bearer ${await getValidToken() ?? ""}`
@@ -186,11 +192,17 @@ export async function getQueue(): Promise<SpotifyTrackShortData[]> {
     albumUrl: q.album.images[0]?.url as string,
   }));
 
+  // Checks if up next is in the Spotify queue.
+  // Used for when up next desyncs and prevents a song from getting stuck in upNext, breaking the queue.
+  const upNextInSpotify = Boolean(
+      upNext && spotifyQueue.some((q) => q.uri === upNext.uri)
+  );
+
   if (spotifyQueue[0]?.uri == upNext?.uri) {
     spotifyQueue.shift();
   }
 
-  return spotifyQueue;
+  return {queue: spotifyQueue, upNextInSpotify};
 }
 
 export async function addSongToQueue(track: SpotifyTrackShortData, guestId: string) {
@@ -214,6 +226,7 @@ export async function refreshUpNextState() {
 
     await queueSongInSpotify(nextRow);
     QueueDB.promoteToUpNext(nextRow.uri);
+    lastPromotedAt = Date.now();
   } catch (e) {
     console.log(e);
   } finally {

@@ -1,8 +1,6 @@
 import {
-  addSongToQueue,
-  queueSongInSpotify,
   getArtistPicture,
-  getCurrentlyPlaying,
+  getCurrentlyPlaying, getLastPromotedAt,
   getQueue, refreshUpNextState
 } from './spotify.ts';
 import type {NowPlaying} from "./shared/NowPlaying.ts";
@@ -48,7 +46,21 @@ export function startPoller(broadcastState: () => void) {
         currentProgress: state.progress_ms
       };
 
-      spotifyQueue = await getQueue();
+      const { queue: fetchedQueue, upNextInSpotify } = await getQueue();
+
+      const currentUpNext = QueueDB.getUpNext();
+
+      const upNextWasSkipped =
+          currentUpNext &&
+          track.uri !== currentUpNext.uri &&
+          !upNextInSpotify &&
+          Date.now() - getLastPromotedAt() > 10_000;
+
+      if (upNextWasSkipped) {
+        QueueDB.clearUpNext();
+      }
+
+      spotifyQueue = fetchedQueue;
       await refreshUpNextState();
 
       broadcastState();
