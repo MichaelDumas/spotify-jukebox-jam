@@ -110,7 +110,7 @@ export function LyricCard(props: LyricCardProps) {
   const renderContent = () => {
     if (lyricFile) {
       return (
-          <div className="relative flex-1 min-h-0 mask-t-from-95% mask-b-from-80% overflow-hidden flex flex-col gap-12" ref={containerRef}>
+          <div className="relative flex-1 min-h-0 mask-t-from-95% mask-b-from-80% overflow-hidden flex flex-col gap-12 [overflow-anchor:none]" ref={containerRef}>
             <div className="h-1/2 shrink-0" aria-hidden="true" />
             {lyrics?.past.map(renderLyric)}
             <p ref={activeLyricRef} className="text-6xl text-white font-bold">{lyrics?.current ?? ""}</p>

@@ -34,7 +34,7 @@ function App() {
           <div className="h-128">
             <LyricCard nowPlaying={nowPlaying} songProgress={songProgress} />
           </div>
-          <div className="h-220">
+          <div className="flex flex-col min-h-120 max-h-220 h-full">
             <QueueCard queue={queue} upNext={upNext} />
           </div>
         </div>
