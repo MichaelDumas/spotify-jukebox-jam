@@ -34,7 +34,9 @@ function App() {
           <div className="h-128">
             <LyricCard nowPlaying={nowPlaying} songProgress={songProgress} />
           </div>
-          <QueueCard queue={queue} upNext={upNext} />
+          <div className="h-220">
+            <QueueCard queue={queue} upNext={upNext} />
+          </div>
         </div>
     );
   }

@@ -16,10 +16,10 @@ export function NowPlaying(props: NowPlayingProps) {
     return (
         <GlassCard className="flex-col items-center text-center">
           <img className="w-full max-w-72 aspect-square object-cover" src={props.nowPlaying?.albumUrl} alt=""/>
-          <div className="flex flex-col gap-3 w-full flex-1 min-w-0 items-center">
-            <h1 className="text-6xl font-medium shrink-0 pb-2 -mb-2 wrap-anywhere">{props.nowPlaying?.name}</h1>
-            <p className="text-3xl shrink-0 pb-2 -mb-2 wrap-anywhere">{props.nowPlaying?.artist}</p>
-            <p className="text-2xl shrink-0 pb-2 -mb-2 wrap-anywhere">{props.nowPlaying?.album}</p>
+          <div className="flex flex-col gap-3 w-full flex-1 min-w-0 text-center">
+            <h1 className="text-4xl font-medium shrink-0 pb-1 -mb-1 wrap-anywhere line-clamp-2">{props.nowPlaying?.name}</h1>
+            <p className="text-2xl shrink-0 pb-1 -mb-1 wrap-anywhere truncate">{props.nowPlaying?.artist}</p>
+            <p className="text-xl shrink-0 pb-1 -mb-1 wrap-anywhere truncate">{props.nowPlaying?.album}</p>
           </div>
           <ProgressBar
               isPlaying={props.nowPlaying?.isPlaying}
