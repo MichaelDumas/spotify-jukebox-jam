@@ -120,7 +120,7 @@ export function LyricCard(props: LyricCardProps) {
     }
 
       return (
-          <div className="w-full h-full text-center flex flex-col justify-center">
+          <div className="w-full h-full text-center flex flex-col justify-center gap-3">
             {props.nowPlaying ? (
               <>
                 <h2 className="text-4xl italic text-gray-200">No lyrics found</h2>

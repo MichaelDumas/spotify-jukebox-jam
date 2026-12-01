@@ -3,9 +3,9 @@ import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createTRPCClient, httpBatchLink } from "@trpc/client";
-import { TRPCProvider } from "./trpc";
 import type { AppRouter } from "../../router";
 import App from "./App";
+import {TRPCProvider} from "./utils/trpc.ts";
 
 function Root() {
   const [queryClient] = useState(() => new QueryClient());

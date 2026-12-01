@@ -1,7 +1,7 @@
 import {GlassCard} from "./GlassCard.tsx";
 import {useDebounce} from "use-debounce";
 import {useState} from "react";
-import {useTRPC} from "../trpc.ts";
+import {useTRPC} from "../utils/trpc.ts";
 import {useMutation, useQuery} from "@tanstack/react-query";
 import {QueueCardItem} from "./QueueCardItem.tsx";
 import type {SpotifyTrackShortData} from "../../../shared/SpotifyTrackShortData.ts";
