@@ -44,7 +44,7 @@ export function NowPlaying(props: NowPlayingProps) {
   );
 
   const playerWrapper = cn(
-      "flex flex-col w-full flex-1 min-w-0 text-center",
+      "flex flex-col w-full flex-1 min-w-0",
       isDesktop
           ? "gap-2"
           : "gap-1 text-center",
@@ -57,12 +57,12 @@ export function NowPlaying(props: NowPlayingProps) {
           <h1 className={titleClass}>{props.nowPlaying?.name ?? "Not Playing"}</h1>
           <p className={artistNameClass}>{props.nowPlaying?.artist}</p>
           <p className={albumNameClass}>{props.nowPlaying?.album}</p>
+          <ProgressBar
+              isPlaying={props.nowPlaying?.isPlaying}
+              songProgress={props.songProgress}
+              songDuration={props.nowPlaying?.songDuration}
+          />
         </div>
-        <ProgressBar
-            isPlaying={props.nowPlaying?.isPlaying}
-            songProgress={props.songProgress}
-            songDuration={props.nowPlaying?.songDuration}
-        />
         {isDesktop && (
           <>
             <div className="h-full w-1 bg-black/30" />
